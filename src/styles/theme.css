@@ -1,0 +1,64 @@
+/**
+ * 商城全局主题变量（用户端 + 管理端）
+ */
+:root {
+  /* 品牌色 */
+  --mall-primary: #2563eb;
+  --mall-primary-hover: #1d4ed8;
+  --mall-primary-light: #eff6ff;
+  --mall-price: #ef4444;
+  --mall-success: #10b981;
+
+  /* 背景与表面 */
+  --mall-bg-page: #f0f2f5;
+  --mall-bg-card: #ffffff;
+  --mall-bg-header: #ffffff;
+
+  /* 文字 */
+  --mall-text-primary: #1f2937;
+  --mall-text-regular: #4b5563;
+  --mall-text-secondary: #6b7280;
+  --mall-text-muted: #9ca3af;
+
+  /* 边框与圆角 */
+  --mall-border: #e5e7eb;
+  --mall-border-light: #f3f4f6;
+  --mall-radius: 10px;
+  --mall-radius-sm: 8px;
+  --mall-radius-lg: 12px;
+
+  /* 阴影 */
+  --mall-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  --mall-shadow-md: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --mall-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.1);
+
+  /* 布局 */
+  --mall-container-max: 1200px;
+  --mall-header-height: 60px;
+  --mall-space-page: 24px;
+  --mall-space-card: 20px;
+
+  /* Element Plus 主题覆盖 */
+  --el-color-primary: var(--mall-primary);
+  --el-color-primary-light-3: #60a5fa;
+  --el-color-primary-light-5: #93c5fd;
+  --el-color-primary-light-7: #bfdbfe;
+  --el-color-primary-light-8: #dbeafe;
+  --el-color-primary-light-9: var(--mall-primary-light);
+  --el-color-primary-dark-2: var(--mall-primary-hover);
+  --el-color-success: var(--mall-success);
+  --el-color-danger: var(--mall-price);
+  --el-border-radius-base: var(--mall-radius-sm);
+  --el-border-radius-small: 6px;
+  --el-border-radius-round: 20px;
+  --el-font-family:
+    'PingFang SC', 'Microsoft YaHei', system-ui, -apple-system, 'Segoe UI', Roboto,
+    'Helvetica Neue', Arial, sans-serif;
+  --el-text-color-primary: var(--mall-text-primary);
+  --el-text-color-regular: var(--mall-text-regular);
+  --el-text-color-secondary: var(--mall-text-secondary);
+  --el-border-color: var(--mall-border);
+  --el-border-color-light: var(--mall-border-light);
+  --el-bg-color-page: var(--mall-bg-page);
+  --el-fill-color-blank: var(--mall-bg-card);
+}

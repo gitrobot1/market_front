@@ -1,7 +1,11 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageContainer from '@/components/PageContainer.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import ProductPrice from '@/components/ProductPrice.vue'
 import { deleteCartItem, getCart, updateCartItem } from '@/api/cart'
+import { ShoppingCart } from '@element-plus/icons-vue'
 
 const loading = ref(false)
 const cart = ref({ items: [], total_quantity: 0, total_amount: 0 })
@@ -37,12 +41,23 @@ onMounted(fetchCart)
 </script>
 
 <template>
-  <div class="cart-page" v-loading="loading">
-    <h2 class="page-title">购物车</h2>
+  <PageContainer title="购物车" :card="!loading && !!items.length">
+    <div v-if="loading" class="cart-skeleton">
+      <el-skeleton :rows="6" animated />
+    </div>
 
-    <el-empty v-if="!items.length" description="购物车是空的，去逛逛商品吧">
-      <el-button type="primary" @click="$router.push('/shop')">去选购</el-button>
-    </el-empty>
+    <EmptyState
+      v-else-if="!items.length"
+      title="购物车是空的"
+      description="快去挑选心仪的商品吧"
+    >
+      <template #icon>
+        <el-icon :size="56"><ShoppingCart /></el-icon>
+      </template>
+      <template #action>
+        <el-button type="primary" @click="$router.push('/shop')">去选购</el-button>
+      </template>
+    </EmptyState>
 
     <template v-else>
       <el-table :data="items" border stripe class="cart-table">
@@ -54,8 +69,11 @@ onMounted(fetchCart)
             </div>
           </template>
         </el-table-column>
-        <el-table-column label="单价" width="100">
-          <template #default="{ row }">¥ {{ row.spec?.price ?? '-' }}</template>
+        <el-table-column label="单价" width="130">
+          <template #default="{ row }">
+            <ProductPrice v-if="row.spec" :spec="row.spec" size="sm" inline />
+            <span v-else>-</span>
+          </template>
         </el-table-column>
         <el-table-column label="数量" width="150">
           <template #default="{ row }">
@@ -93,21 +111,12 @@ onMounted(fetchCart)
         </el-button>
       </el-card>
     </template>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>
-.cart-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: #303133;
+.cart-skeleton {
+  padding: 8px 0;
 }
 
 .cart-table {
@@ -116,13 +125,13 @@ onMounted(fetchCart)
 
 .product-cell .product-name {
   font-weight: 600;
-  color: #303133;
+  color: var(--mall-text-primary);
 }
 
 .product-cell .spec-name {
   margin-top: 4px;
   font-size: 13px;
-  color: #909399;
+  color: var(--mall-text-secondary);
 }
 
 .cart-summary {
@@ -134,13 +143,14 @@ onMounted(fetchCart)
   align-items: center;
   justify-content: space-between;
   font-size: 15px;
-  color: #606266;
+  color: var(--mall-text-regular);
 }
 
 .total-amount {
   font-size: 20px;
   font-weight: 600;
-  color: #f56c6c;
+  color: var(--mall-price);
+  font-variant-numeric: tabular-nums;
 }
 
 .checkout-btn {

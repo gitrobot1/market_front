@@ -2,11 +2,16 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { addCartItem, getCart } from '@/api/cart'
+import { getCart } from '@/api/cart'
 import { getAddresses } from '@/api/address'
-import { checkoutCart } from '@/api/order'
+import { previewCoupon } from '@/api/coupon'
+import { buyNow, checkoutCart } from '@/api/order'
 import { getProductById } from '@/api/product'
 import { getWallet, rechargeBalance } from '@/api/wallet'
+import EmptyState from '@/components/EmptyState.vue'
+import ProductPrice from '@/components/ProductPrice.vue'
+import { getSpecEffectivePrice } from '@/utils/price'
+import { Location, ShoppingCart } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -22,6 +27,10 @@ const buyNowLine = ref(null)
 const rechargeVisible = ref(false)
 const rechargeAmount = ref(100)
 const recharging = ref(false)
+
+const couponCode = ref('')
+const couponPreviewing = ref(false)
+const couponPreview = ref(null)
 
 const buyNowSpecId = computed(() => Number(route.query.spec_id) || 0)
 const buyNowProductId = computed(() => Number(route.query.product_id) || 0)
@@ -51,9 +60,23 @@ const checkoutItems = computed(() => {
   return items.filter((item) => cartItemIds.value.includes(item.id))
 })
 
-const totalAmount = computed(() =>
+const goodsAmount = computed(() =>
   checkoutItems.value.reduce((sum, item) => sum + (item.subtotal || 0), 0),
 )
+
+const couponDiscount = computed(() => {
+  if (couponPreview.value?.valid) {
+    return couponPreview.value.coupon_discount || 0
+  }
+  return 0
+})
+
+const payAmount = computed(() => {
+  if (couponPreview.value?.valid) {
+    return couponPreview.value.pay_amount ?? goodsAmount.value
+  }
+  return goodsAmount.value
+})
 
 const selectedAddress = computed(() =>
   addresses.value.find((a) => a.id === selectedAddressId.value),
@@ -81,12 +104,43 @@ async function loadBuyNowLine() {
   }
 
   const qty = Math.min(buyNowQuantity.value, spec.stock)
+  const unit = getSpecEffectivePrice(spec)
   buyNowLine.value = {
     product,
     spec,
     quantity: qty,
-    subtotal: spec.price * qty,
+    subtotal: unit * qty,
   }
+}
+
+async function handleCouponPreview() {
+  const code = couponCode.value.trim()
+  if (!code) {
+    couponPreview.value = null
+    return
+  }
+  if (goodsAmount.value <= 0) {
+    ElMessage.warning('请先确认商品金额')
+    return
+  }
+  couponPreviewing.value = true
+  try {
+    const res = await previewCoupon({
+      code,
+      goods_amount: goodsAmount.value,
+    })
+    couponPreview.value = res
+    if (!res.valid) {
+      ElMessage.warning(res.message || '优惠券不可用')
+    }
+  } finally {
+    couponPreviewing.value = false
+  }
+}
+
+function clearCoupon() {
+  couponCode.value = ''
+  couponPreview.value = null
 }
 
 async function loadData() {
@@ -137,36 +191,34 @@ async function handleCheckout() {
 
   submitting.value = true
   try {
-    const payload = {
-      address_id: selectedAddressId.value,
-    }
-
+    let res
+    const coupon = couponCode.value.trim()
     if (isBuyNow.value) {
-      const item = await addCartItem({
+      res = await buyNow({
         spec_id: buyNowSpecId.value,
         quantity: buyNowLine.value?.quantity ?? buyNowQuantity.value,
+        address_id: selectedAddressId.value,
+        ...(coupon ? { coupon_code: coupon } : {}),
       })
-      payload.cart_item_ids = [item.id]
-    } else if (cartItemIds.value.length) {
-      payload.cart_item_ids = cartItemIds.value
+    } else {
+      const payload = {
+        address_id: selectedAddressId.value,
+        ...(coupon ? { coupon_code: coupon } : {}),
+      }
+      if (cartItemIds.value.length) {
+        payload.cart_item_ids = cartItemIds.value
+      }
+      res = await checkoutCart(payload)
     }
-
-    const res = await checkoutCart(payload)
-    ElMessage.success(res.message || '支付成功')
-    balance.value = res.balance_after ?? balance.value
-    router.push({
-      path: '/shop/orders',
-      query: { order_no: res.order?.order_no },
-    })
-  } catch (err) {
-    const data = err.response?.data
-    if (data?.shortfall != null) {
-      ElMessage.warning(
-        `余额不足，还需充值 ¥ ${data.shortfall}（当前余额 ¥ ${data.balance}）`,
-      )
-      rechargeVisible.value = true
-      rechargeAmount.value = Math.ceil(data.shortfall)
+    const orderId = res.order?.id
+    if (!orderId) {
+      ElMessage.error('订单创建异常')
+      return
     }
+    ElMessage.success(res.message || '订单已创建，请尽快完成支付')
+    router.push(`/shop/orders/${orderId}`)
+  } catch {
+    // 错误由拦截器提示
   } finally {
     submitting.value = false
   }
@@ -190,6 +242,11 @@ async function handleRecharge() {
 
 onMounted(loadData)
 watch(() => route.query, loadData, { deep: true })
+watch(goodsAmount, () => {
+  if (couponPreview.value?.valid || couponCode.value.trim()) {
+    handleCouponPreview()
+  }
+})
 </script>
 
 <template>
@@ -202,12 +259,21 @@ watch(() => route.query, loadData, { deep: true })
       :closable="false"
       show-icon
       class="flow-tip"
-      title="请确认收货地址与商品信息，点击「确认付款」后完成下单"
+      title="请确认收货地址与商品信息，提交后将生成待支付订单（30 分钟内须完成支付）"
     />
 
-    <el-empty v-if="!loading && !checkoutItems.length" description="暂无待结算商品">
-      <el-button type="primary" @click="router.push('/shop')">去选购</el-button>
-    </el-empty>
+    <EmptyState
+      v-if="!loading && !checkoutItems.length"
+      title="暂无待结算商品"
+      description="请从购物车或商品详情页发起结算"
+    >
+      <template #icon>
+        <el-icon :size="56"><ShoppingCart /></el-icon>
+      </template>
+      <template #action>
+        <el-button type="primary" @click="router.push('/shop')">去选购</el-button>
+      </template>
+    </EmptyState>
 
     <template v-else>
       <el-row :gutter="20">
@@ -222,11 +288,20 @@ watch(() => route.query, loadData, { deep: true })
               </div>
             </template>
 
-            <el-empty v-if="!addresses.length" description="请先添加收货地址">
-              <el-button type="primary" @click="router.push('/shop/addresses')">
-                添加地址
-              </el-button>
-            </el-empty>
+            <EmptyState
+              v-if="!addresses.length"
+              title="请先添加收货地址"
+              description="结算前需要选择或新增一个收货地址"
+            >
+              <template #icon>
+                <el-icon :size="48"><Location /></el-icon>
+              </template>
+              <template #action>
+                <el-button type="primary" @click="router.push('/shop/addresses')">
+                  添加地址
+                </el-button>
+              </template>
+            </EmptyState>
 
             <el-radio-group
               v-else
@@ -261,8 +336,10 @@ watch(() => route.query, loadData, { deep: true })
                   <div class="spec-text">{{ row.spec?.spec_name }}</div>
                 </template>
               </el-table-column>
-              <el-table-column label="单价" width="90">
-                <template #default="{ row }">¥ {{ row.spec?.price }}</template>
+              <el-table-column label="单价" width="130">
+                <template #default="{ row }">
+                  <ProductPrice v-if="row.spec" :spec="row.spec" size="sm" inline />
+                </template>
               </el-table-column>
               <el-table-column prop="quantity" label="数量" width="70" />
               <el-table-column label="小计" width="90">
@@ -277,7 +354,33 @@ watch(() => route.query, loadData, { deep: true })
             <template #header>结算信息</template>
             <div class="summary-row">
               <span>商品合计</span>
-              <span>¥ {{ totalAmount.toFixed(2) }}</span>
+              <span>¥ {{ goodsAmount.toFixed(2) }}</span>
+            </div>
+            <div class="coupon-row">
+              <el-input
+                v-model="couponCode"
+                placeholder="优惠券码，如 SAVE10"
+                clearable
+                @clear="clearCoupon"
+              />
+              <el-button
+                type="primary"
+                plain
+                :loading="couponPreviewing"
+                @click="handleCouponPreview"
+              >
+                试算
+              </el-button>
+            </div>
+            <p v-if="couponPreview?.valid" class="coupon-ok">
+              已应用 {{ couponPreview.coupon_code }}，优惠 ¥ {{ couponDiscount.toFixed(2) }}
+            </p>
+            <p v-else-if="couponPreview && !couponPreview.valid" class="coupon-err">
+              {{ couponPreview.message }}
+            </p>
+            <div v-if="couponDiscount > 0" class="summary-row discount">
+              <span>优惠券</span>
+              <span>- ¥ {{ couponDiscount.toFixed(2) }}</span>
             </div>
             <div class="summary-row">
               <span>账户余额</span>
@@ -289,7 +392,7 @@ watch(() => route.query, loadData, { deep: true })
             <el-divider />
             <div class="summary-row total">
               <span>应付金额</span>
-              <span class="pay-amount">¥ {{ totalAmount.toFixed(2) }}</span>
+              <span class="pay-amount">¥ {{ payAmount.toFixed(2) }}</span>
             </div>
             <p v-if="selectedAddress" class="addr-preview">
               寄至：{{ selectedAddress.receiver_name }} {{ formatAddress(selectedAddress) }}
@@ -302,7 +405,7 @@ watch(() => route.query, loadData, { deep: true })
               :disabled="!addresses.length || !checkoutItems.length"
               @click="handleCheckout"
             >
-              确认付款
+              提交订单
             </el-button>
           </el-card>
         </el-col>
@@ -399,6 +502,32 @@ watch(() => route.query, loadData, { deep: true })
   justify-content: space-between;
   margin-bottom: 10px;
   color: #606266;
+}
+
+.coupon-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.coupon-row .el-input {
+  flex: 1;
+}
+
+.coupon-ok {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--el-color-success);
+}
+
+.coupon-err {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--el-color-danger);
+}
+
+.summary-row.discount {
+  color: var(--el-color-success);
 }
 
 .summary-row.total {

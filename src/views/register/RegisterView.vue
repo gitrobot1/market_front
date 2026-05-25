@@ -2,6 +2,7 @@
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import AuthShell from '@/components/AuthShell.vue'
 import { register } from '@/api/auth'
 import { resolveRedirect, setAuth } from '@/utils/auth'
 
@@ -77,121 +78,89 @@ async function handleRegister() {
 </script>
 
 <template>
-  <div class="auth-page">
-    <div class="auth-card">
-      <h1 class="auth-title">用户注册</h1>
-      <p class="auth-subtitle">注册后将作为普通用户进入商城</p>
+  <AuthShell title="创建账号" subtitle="注册后将作为普通用户进入商城">
+    <el-form
+      ref="formRef"
+      :model="form"
+      :rules="rules"
+      label-position="top"
+      size="large"
+      class="auth-form"
+      @submit.prevent="handleRegister"
+    >
+      <el-form-item label="用户名" prop="username">
+        <el-input
+          v-model="form.username"
+          placeholder="3-50 个字符"
+          clearable
+          autocomplete="username"
+        />
+      </el-form-item>
 
-      <el-form
-        ref="formRef"
-        :model="form"
-        :rules="rules"
-        label-position="top"
+      <el-form-item label="邮箱" prop="email">
+        <el-input
+          v-model="form.email"
+          placeholder="请输入邮箱"
+          clearable
+          autocomplete="email"
+        />
+      </el-form-item>
+
+      <el-form-item label="昵称" prop="nickname">
+        <el-input
+          v-model="form.nickname"
+          placeholder="选填"
+          clearable
+          autocomplete="nickname"
+        />
+      </el-form-item>
+
+      <el-form-item label="密码" prop="password">
+        <el-input
+          v-model="form.password"
+          type="password"
+          placeholder="至少 6 位"
+          show-password
+          clearable
+          autocomplete="new-password"
+        />
+      </el-form-item>
+
+      <el-form-item label="确认密码" prop="confirmPassword">
+        <el-input
+          v-model="form.confirmPassword"
+          type="password"
+          placeholder="请再次输入密码"
+          show-password
+          clearable
+          autocomplete="new-password"
+        />
+      </el-form-item>
+
+      <el-button
+        native-type="submit"
+        type="primary"
         size="large"
-        @submit.prevent="handleRegister"
+        class="auth-btn"
+        :loading="loading"
       >
-        <el-form-item label="用户名" prop="username">
-          <el-input
-            v-model="form.username"
-            placeholder="3-50 个字符"
-            clearable
-            autocomplete="username"
-          />
-        </el-form-item>
+        注册
+      </el-button>
+    </el-form>
 
-        <el-form-item label="邮箱" prop="email">
-          <el-input
-            v-model="form.email"
-            placeholder="请输入邮箱"
-            clearable
-            autocomplete="email"
-          />
-        </el-form-item>
-
-        <el-form-item label="昵称" prop="nickname">
-          <el-input
-            v-model="form.nickname"
-            placeholder="选填"
-            clearable
-            autocomplete="nickname"
-          />
-        </el-form-item>
-
-        <el-form-item label="密码" prop="password">
-          <el-input
-            v-model="form.password"
-            type="password"
-            placeholder="至少 6 位"
-            show-password
-            clearable
-            autocomplete="new-password"
-          />
-        </el-form-item>
-
-        <el-form-item label="确认密码" prop="confirmPassword">
-          <el-input
-            v-model="form.confirmPassword"
-            type="password"
-            placeholder="请再次输入密码"
-            show-password
-            clearable
-            autocomplete="new-password"
-          />
-        </el-form-item>
-
-        <el-button
-          native-type="submit"
-          type="primary"
-          size="large"
-          class="submit-btn"
-          :loading="loading"
-        >
-          注册
-        </el-button>
-      </el-form>
-
-      <p class="auth-footer">
-        已有账号？
-        <router-link to="/" class="auth-link">返回登录</router-link>
-      </p>
-    </div>
-  </div>
+    <p class="auth-footer">
+      已有账号？
+      <router-link to="/" class="auth-link">返回登录</router-link>
+    </p>
+  </AuthShell>
 </template>
 
 <style scoped>
-.auth-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #1d2b3a 0%, #2c5364 50%, #203a43 100%);
-  padding: 24px 16px;
+.auth-form {
+  margin-top: 4px;
 }
 
-.auth-card {
-  width: 400px;
-  max-width: 100%;
-  padding: 40px 36px;
-  background: #fff;
-  border-radius: 12px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
-}
-
-.auth-title {
-  margin: 0 0 8px;
-  font-size: 26px;
-  color: #303133;
-  text-align: center;
-}
-
-.auth-subtitle {
-  margin: 0 0 24px;
-  text-align: center;
-  color: #909399;
-  font-size: 14px;
-}
-
-.submit-btn {
+.auth-btn {
   width: 100%;
   margin-top: 8px;
 }
@@ -200,16 +169,16 @@ async function handleRegister() {
   margin: 20px 0 0;
   text-align: center;
   font-size: 14px;
-  color: #606266;
+  color: var(--mall-text-regular);
 }
 
 .auth-link {
-  color: #409eff;
+  color: var(--mall-primary);
   font-weight: 500;
   text-decoration: none;
 }
 
 .auth-link:hover {
-  color: #66b1ff;
+  color: var(--mall-primary-hover);
 }
 </style>

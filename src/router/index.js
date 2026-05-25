@@ -32,6 +32,12 @@ const routes = [
         meta: { title: '工作台', requiresAdmin: true },
       },
       {
+        path: 'categories',
+        name: 'Categories',
+        component: () => import('@/views/categories/CategoryListView.vue'),
+        meta: { title: '分类管理', requiresAdmin: true },
+      },
+      {
         path: 'products',
         name: 'Products',
         component: () => import('@/views/products/ProductListView.vue'),
@@ -42,6 +48,18 @@ const routes = [
         name: 'Users',
         component: () => import('@/views/users/UserListView.vue'),
         meta: { title: '用户管理', requiresAdmin: true },
+      },
+      {
+        path: 'orders',
+        name: 'AdminOrders',
+        component: () => import('@/views/orders/AdminOrderListView.vue'),
+        meta: { title: '订单管理', requiresAdmin: true },
+      },
+      {
+        path: 'coupons',
+        name: 'Coupons',
+        component: () => import('@/views/coupons/CouponListView.vue'),
+        meta: { title: '优惠券管理', requiresAdmin: true },
       },
     ],
   },
@@ -88,6 +106,12 @@ const routes = [
         name: 'Orders',
         component: () => import('@/views/shop/OrderListView.vue'),
         meta: { title: '我的订单' },
+      },
+      {
+        path: 'orders/:id',
+        name: 'OrderPay',
+        component: () => import('@/views/shop/OrderPayView.vue'),
+        meta: { title: '订单支付' },
       },
       {
         path: 'profile',

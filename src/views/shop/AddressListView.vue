@@ -1,6 +1,9 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import PageContainer from '@/components/PageContainer.vue'
+import EmptyState from '@/components/EmptyState.vue'
+import { Location } from '@element-plus/icons-vue'
 import {
   createAddress,
   deleteAddress,
@@ -113,13 +116,36 @@ onMounted(fetchList)
 </script>
 
 <template>
-  <div class="address-page" v-loading="loading">
-    <div class="page-header">
-      <el-page-header content="收货地址" @back="$router.back()" />
-      <el-button type="primary" @click="openCreate">新增地址</el-button>
+  <PageContainer :card="false">
+    <template #header>
+      <div class="address-header">
+        <el-page-header content="收货地址" @back="$router.back()" />
+        <el-button type="primary" @click="openCreate">新增地址</el-button>
+      </div>
+    </template>
+
+    <div v-if="loading" class="address-skeleton">
+      <el-skeleton v-for="n in 2" :key="n" animated class="address-sk-item">
+        <template #template>
+          <el-skeleton-item variant="h3" style="width: 35%" />
+          <el-skeleton-item variant="text" />
+          <el-skeleton-item variant="text" style="width: 80%" />
+        </template>
+      </el-skeleton>
     </div>
 
-    <el-empty v-if="!list.length" description="暂无收货地址" />
+    <EmptyState
+      v-else-if="!list.length"
+      title="暂无收货地址"
+      description="添加地址后，结算时可快速选择收货信息"
+    >
+      <template #icon>
+        <el-icon :size="56"><Location /></el-icon>
+      </template>
+      <template #action>
+        <el-button type="primary" @click="openCreate">新增地址</el-button>
+      </template>
+    </EmptyState>
 
     <div v-else class="address-list">
       <el-card
@@ -180,26 +206,44 @@ onMounted(fetchList)
         </el-button>
       </template>
     </el-dialog>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>
-.address-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.page-header {
+.address-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+
+.address-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.address-sk-item {
+  padding: 20px;
+  background: var(--mall-bg-card);
+  border-radius: var(--mall-radius-lg);
+  border: 1px solid var(--mall-border-light);
 }
 
 .address-list {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 16px;
+}
+
+.address-card {
+  border-radius: var(--mall-radius-lg);
+  transition: box-shadow 0.2s ease;
+}
+
+.address-card:hover {
+  box-shadow: var(--mall-shadow-md);
 }
 
 .address-card .addr-top {
@@ -214,13 +258,13 @@ onMounted(fetchList)
 }
 
 .address-card .phone {
-  color: #606266;
+  color: var(--mall-text-regular);
 }
 
 .address-card .addr-text {
   margin: 0 0 12px;
   font-size: 14px;
-  color: #909399;
+  color: var(--mall-text-secondary);
   line-height: 1.5;
 }
 

@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { getUser } from '@/utils/auth'
-import { getProductList } from '@/api/product'
+import { getAdminProductList } from '@/api/product'
 import { getUserList } from '@/api/user'
 import ProChart from '@/components/ProChart/index.vue'
 
@@ -26,10 +26,10 @@ onMounted(async () => {
   loading.value = true
   try {
     const [products, users] = await Promise.all([
-      getProductList(),
+      getAdminProductList({ page: 1, page_size: 1 }),
       getUserList(),
     ])
-    productCount.value = products?.length ?? 0
+    productCount.value = products?.total ?? 0
     userCount.value = users?.length ?? 0
   } finally {
     loading.value = false

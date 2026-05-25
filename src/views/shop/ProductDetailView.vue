@@ -4,6 +4,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { addCartItem } from '@/api/cart'
 import { getProductById } from '@/api/product'
+import ProductPrice from '@/components/ProductPrice.vue'
+import { getProductCoverImage } from '@/utils/product'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,13 +26,12 @@ const selectedSpec = computed(() =>
   availableSpecs.value.find((s) => s.id === selectedSpecId.value),
 )
 
-const currentPrice = computed(() => selectedSpec.value?.price ?? product.value?.min_price)
-
 const gallerySlides = computed(() => {
   if (!product.value) return []
   const slides = []
-  if (product.value.image) {
-    slides.push({ key: 'main', type: 'image', url: product.value.image })
+  const cover = getProductCoverImage(product.value)
+  if (cover) {
+    slides.push({ key: 'main', type: 'image', url: cover })
   } else {
     slides.push({ key: 'placeholder', type: 'placeholder' })
   }
@@ -149,10 +150,18 @@ onMounted(fetchProduct)
 
         <div class="price-block">
           <span class="price-label">价格</span>
-          <span class="price-value">
-            <template v-if="currentPrice != null">¥ {{ currentPrice }}</template>
-            <template v-else>价格待定</template>
-          </span>
+          <ProductPrice
+            v-if="selectedSpec"
+            :spec="selectedSpec"
+            size="lg"
+            inline
+          />
+          <ProductPrice
+            v-else-if="product"
+            :product="product"
+            size="lg"
+            inline
+          />
           <span v-if="selectedSpec" class="price-spec">{{ selectedSpec.spec_name }}</span>
         </div>
 
@@ -169,7 +178,7 @@ onMounted(fetchProduct)
               @click="selectSpec(spec.id)"
             >
               <span class="spec-name">{{ spec.spec_name }}</span>
-              <span class="spec-price">¥ {{ spec.price }}</span>
+              <ProductPrice :spec="spec" size="sm" inline class="spec-price-wrap" />
               <span class="spec-stock">库存 {{ spec.stock }}</span>
             </button>
           </div>
@@ -361,10 +370,8 @@ onMounted(fetchProduct)
   color: #303133;
 }
 
-.spec-option .spec-price {
-  font-size: 15px;
-  font-weight: 600;
-  color: #f56c6c;
+.spec-price-wrap {
+  width: 100%;
 }
 
 .spec-stock {

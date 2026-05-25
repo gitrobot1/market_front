@@ -1,6 +1,14 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import {
+  DataAnalysis,
+  Folder,
+  Goods,
+  List,
+  Ticket,
+  User,
+} from '@element-plus/icons-vue'
 import { clearAuth, getUser } from '@/utils/auth'
 
 const route = useRoute()
@@ -8,9 +16,12 @@ const router = useRouter()
 const user = computed(() => getUser())
 
 const menuItems = [
-  { path: '/admin/dashboard', title: '工作台' },
-  { path: '/admin/products', title: '商品管理' },
-  { path: '/admin/users', title: '用户管理' },
+  { path: '/admin/dashboard', title: '工作台', icon: DataAnalysis },
+  { path: '/admin/categories', title: '分类管理', icon: Folder },
+  { path: '/admin/products', title: '商品管理', icon: Goods },
+  { path: '/admin/orders', title: '订单管理', icon: List },
+  { path: '/admin/coupons', title: '优惠券', icon: Ticket },
+  { path: '/admin/users', title: '用户管理', icon: User },
 ]
 
 function handleLogout() {
@@ -26,8 +37,8 @@ function handleLogout() {
       <el-menu
         :default-active="route.path"
         router
-        background-color="#1d2b3a"
-        text-color="#b8c5d3"
+        background-color="transparent"
+        text-color="#cbd5e1"
         active-text-color="#ffffff"
       >
         <el-menu-item
@@ -35,7 +46,8 @@ function handleLogout() {
           :key="item.path"
           :index="item.path"
         >
-          {{ item.title }}
+          <el-icon><component :is="item.icon" /></el-icon>
+          <span>{{ item.title }}</span>
         </el-menu-item>
       </el-menu>
     </el-aside>
@@ -67,12 +79,12 @@ function handleLogout() {
 }
 
 .admin-aside {
-  background: #1d2b3a;
+  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
 }
 
 .logo {
-  height: 60px;
-  line-height: 60px;
+  height: var(--mall-header-height);
+  line-height: var(--mall-header-height);
   text-align: center;
   color: #fff;
   font-size: 18px;
@@ -81,19 +93,35 @@ function handleLogout() {
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+.admin-aside :deep(.el-menu) {
+  border-right: none;
+  padding: 8px;
+}
+
+.admin-aside :deep(.el-menu-item) {
+  border-radius: var(--mall-radius-sm);
+  margin-bottom: 4px;
+}
+
+.admin-aside :deep(.el-menu-item.is-active) {
+  background: rgba(37, 99, 235, 0.85) !important;
+}
+
 .admin-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fff;
-  border-bottom: 1px solid #ebeef5;
-  padding: 0 24px;
+  height: var(--mall-header-height);
+  background: var(--mall-bg-header);
+  border-bottom: 1px solid var(--mall-border);
+  box-shadow: var(--mall-shadow);
+  padding: 0 var(--mall-space-page);
 }
 
 .header-title {
   font-size: 18px;
   font-weight: 600;
-  color: #303133;
+  color: var(--mall-text-primary);
 }
 
 .header-right {
@@ -103,7 +131,7 @@ function handleLogout() {
 }
 
 .user-name {
-  color: #606266;
+  color: var(--mall-text-regular);
   font-size: 14px;
 }
 
@@ -112,7 +140,7 @@ function handleLogout() {
 }
 
 .admin-main {
-  background: #f5f7fa;
-  padding: 20px;
+  background: var(--mall-bg-page);
+  padding: var(--mall-space-page);
 }
 </style>

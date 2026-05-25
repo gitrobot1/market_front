@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import PageContainer from '@/components/PageContainer.vue'
 import { getMe } from '@/api/user'
 import { getWallet, rechargeBalance } from '@/api/wallet'
 import { USER_STATUS } from '@/constants/enums'
@@ -46,9 +47,7 @@ onMounted(loadProfile)
 </script>
 
 <template>
-  <div class="profile-page" v-loading="loading">
-    <h2 class="page-title">个人中心</h2>
-
+  <PageContainer title="个人中心" subtitle="管理账户信息与余额" :loading="loading" :card="false">
     <el-row :gutter="20">
       <el-col :xs="24" :md="12">
         <el-card shadow="never" class="block-card">
@@ -107,24 +106,13 @@ onMounted(loadProfile)
         </el-button>
       </template>
     </el-dialog>
-  </div>
+  </PageContainer>
 </template>
 
 <style scoped>
-.profile-page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 20px;
-  font-weight: 600;
-  color: #303133;
-}
-
 .block-card {
+  border-radius: var(--mall-radius-lg);
+  box-shadow: var(--mall-shadow);
   margin-bottom: 20px;
 }
 
@@ -137,13 +125,14 @@ onMounted(loadProfile)
 
 .balance-label {
   font-size: 14px;
-  color: #909399;
+  color: var(--mall-text-secondary);
 }
 
 .balance-value {
   font-size: 32px;
   font-weight: 700;
-  color: #f56c6c;
+  color: var(--mall-price);
+  font-variant-numeric: tabular-nums;
 }
 
 .quick-links {
